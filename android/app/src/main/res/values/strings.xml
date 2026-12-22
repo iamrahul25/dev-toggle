@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">DevToggle</string>
+    <string name="tile_label">Dev mode</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_usb">USB</string>
+    <string name="tile_usb_wifi">USB + Wi-Fi</string>
+    <string name="tile_setup">Needs setup</string>
+    <string name="tile_already">The tile is already in Quick Settings</string>
+
+    <string name="turn_on">Turn debugging on</string>
+    <string name="turn_off">Turn debugging off</string>
+    <string name="status_on">Debugging is on</string>
+    <string name="status_off">Debugging is off</string>
+    <string name="status_setup">One-time setup needed</string>
+    <string name="blocked">Android refused the change: %1$s</string>
+
+    <string name="setup_text">Android only lets a computer give this permission. Connect USB and press \"Set up phone\" in app.py, or run this command:</string>
+    <string name="setup_command" translatable="false">adb shell pm grant com.rahul.devtoggle android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="copy_command">Copy command</string>
+    <string name="copied">Copied</string>
+
+    <string name="dev_options">Developer options</string>
+    <string name="usb_debugging">USB debugging</string>
+    <string name="wireless_debugging">Wireless debugging</string>
+    <string name="include_wifi">Main button also turns on wireless</string>
+
+    <string name="wireless_title">Connect without USB</string>
+    <string name="wireless_text">Keep app.py open on your computer and it connects by itself. To add another computer, press \"Pair with QR\" in app.py there, then scan the code with the button below.</string>
+    <string name="address_waiting">Looking for this phone\'s address…</string>
+    <string name="pair">Scan QR from computer</string>
+    <string name="pair_hint">Tap \"Pair device with QR code\"</string>
+    <string name="pair_unavailable">Couldn\'t open Wireless debugging. Open it from Developer options.</string>
+    <string name="add_tile">Add Quick Settings tile</string>
+</resources>

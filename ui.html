@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevToggle</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B7A4B'/%3E%3Cg transform='translate(4.2 4) scale(.65)' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 3v9M7 6.2a7.5 7.5 0 1 0 10 0'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  /* Same colours as the phone app. */
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#F4F6F5, #101513);
+    --card: light-dark(#FFFFFF, #1B2320);
+    --raised: light-dark(#EDF1EF, #26302C);
+    --line: light-dark(#DCE3DF, #2B3530);
+    --text: light-dark(#17201C, #E6ECE9);
+    --soft: light-dark(#55625C, #9FACA6);
+    --accent: light-dark(#0B7A4B, #4CC38A);
+    --on-accent: light-dark(#FFFFFF, #06251A);
+    --bad: light-dark(#B3261E, #FF9C8F);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto; max-width: 560px; min-height: 100vh; padding: 20px;
+    background: var(--page); color: var(--text);
+    font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  h1, h2, p, ol { margin: 0; }
+  h1 { font-size: 24px; line-height: 1.25; font-weight: 600; text-wrap: balance; }
+  h2 { font-size: 18px; line-height: 1.35; font-weight: 600; }
+  .soft { color: var(--soft); }
+  .card { background: var(--card); border-radius: 16px; padding: 24px; margin-bottom: 12px; }
+
+  button, .button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; cursor: pointer;
+    background: var(--raised); color: var(--text); font: inherit; font-weight: 600;
+    transition: filter .15s;
+  }
+  button:hover:not(:disabled), .button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .55; cursor: default; }
+  .primary { background: var(--accent); color: var(--on-accent); }
+  .quiet { background: none; color: var(--soft); font-weight: 400; }
+  .quiet:hover { color: var(--text); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wide { width: 100%; }
+
+  /* The phone card */
+  .phone { display: grid; justify-items: center; text-align: center; padding: 32px 24px 20px; }
+  .dial {
+    display: grid; place-items: center; width: 112px; height: 112px; margin-bottom: 20px;
+    border-radius: 50%; background: var(--line); color: var(--soft);
+  }
+  .dial svg { width: 48px; height: 48px; }
+  .on .dial { background: var(--accent); color: var(--on-accent); }
+  .waiting .dial { animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .55; } }
+  .phone p { max-width: 36ch; margin-top: 6px; text-wrap: balance; }
+  .state { font-weight: 600; color: var(--soft); }
+  .on .state { color: var(--accent); }
+  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 24px; }
+  .buttons .primary:only-child { grid-column: 1 / -1; }
+  .phone > .quiet { margin-top: 8px; }
+  .several .phone { padding-top: 20px; }
+  .several .dial { width: 64px; height: 64px; margin-bottom: 12px; }
+  .several .dial svg { width: 28px; height: 28px; }
+
+  /* Numbered steps */
+  .steps { list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 18px; counter-reset: step; }
+  .steps li { counter-increment: step; padding-left: 42px; position: relative; }
+  .steps li::before {
+    content: counter(step); position: absolute; left: 0; top: -2px; width: 28px; height: 28px;
+    display: grid; place-items: center; border-radius: 50%;
+    background: var(--raised); color: var(--text); font-size: 14px; font-weight: 600;
+  }
+  .steps li.done::before { content: "✓"; background: var(--accent); color: var(--on-accent); }
+  .steps b { display: block; font-weight: 600; }
+
+  /* Rows that open something */
+  .rows { padding: 0; overflow: hidden; }
+  .row {
+    display: grid; grid-template-columns: 24px 1fr 16px; gap: 16px; width: 100%; padding: 16px 20px;
+    background: none; border-radius: 0; text-align: left; font-weight: 400;
+  }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row:hover { background: var(--raised); }
+  .row:focus-visible { outline-offset: -3px; border-radius: 16px; }
+  .row b { display: block; font-weight: 600; }
+  .row svg { color: var(--accent); }
+  .row svg:last-child { width: 16px; color: var(--soft); }
+
+  details { margin-bottom: 4px; }
+  summary { padding: 10px 4px; color: var(--soft); cursor: pointer; border-radius: 8px; }
+  summary:hover { color: var(--text); }
+  form { margin: 0; }
+  form + form { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+  form div { display: flex; gap: 8px; margin-top: 12px; }
+  .field {
+    flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--page); color: var(--text); font: inherit;
+  }
+  .code { flex: 0 1 104px; }
+  #log { display: grid; gap: 6px; max-height: 240px; overflow: auto; font-size: 14px; overflow-wrap: anywhere; }
+  #log time { color: var(--soft); margin-right: 10px; font-variant-numeric: tabular-nums; }
+
+  dialog {
+    width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 24px;
+    border: 0; border-radius: 16px; background: var(--card); color: var(--text);
+  }
+  dialog::backdrop { background: rgb(0 0 0 / .6); }
+  #qr { display: block; width: 240px; margin: 20px auto; border-radius: 12px; background: #fff; }
+  #pair-status {
+    display: flex; gap: 12px; align-items: center; min-height: 52px; margin-bottom: 12px;
+    padding: 12px 16px; border-radius: 10px; background: var(--raised);
+  }
+  #pair-status::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  #pair-status.waiting::before, #pair-status.working::before { animation: breathe 1.4s infinite; }
+  #pair-status.error { color: var(--bad); }
+  #pair-status.error::before { background: var(--bad); }
+  #pair.finished .before { display: none; }
+
+  #toast {
+    position: fixed; inset: auto 16px 16px; margin: 0 auto; width: fit-content; max-width: 460px;
+    padding: 12px 18px; border: 0; border-radius: 10px; background: var(--text); color: var(--page);
+    overflow-wrap: anywhere;
+  }
+  #toast.bad { background: var(--bad); }
+  .alert { color: var(--bad); }
+  body.dropping #phones .on { outline: 2px dashed var(--accent); outline-offset: -8px; }
+  .stopped main > :not(#problem) { opacity: .4; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<svg hidden>
+  <defs>
+    <g id="i-phone" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></g>
+    <g id="i-check" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+    <g id="i-qr" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h2v2M20.5 14.5v2.5M14.5 20.5h2.5M20.5 20.5h.01"/></g>
+    <g id="i-usb" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8.5V3.5h8v5M6 8.5h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM12 18.5v3"/></g>
+    <g id="i-next" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></g>
+  </defs>
+</svg>
+
+<main>
+  <p id="problem" class="card alert" role="alert" hidden></p>
+  <div id="phones" aria-live="polite"></div>
+
+  <div id="first" class="card" hidden>
+    <h1>Set up your phone</h1>
+    <p class="soft">You need the cable this one time. After that it's one tap on the phone.</p>
+    <div class="guide"></div>
+  </div>
+
+  <div class="card rows">
+    <button class="row" data-open="pair">
+      <svg viewBox="0 0 24 24"><use href="#i-qr"/></svg>
+      <span><b>Pair with a QR code</b><span class="soft">No cable. For a phone this PC doesn't know yet.</span></span>
+      <svg viewBox="0 0 24 24"><use href="#i-next"/></svg>
+    </button>
+    <button class="row" data-open="setup" id="setup-row">
+      <svg viewBox="0 0 24 24"><use href="#i-usb"/></svg>
+      <span><b>Set up another phone</b><span class="soft">Uses the cable once to install DevToggle.</span></span>
+      <svg viewBox="0 0 24 24"><use href="#i-next"/></svg>
+    </button>
+  </div>
+
+  <details>
+    <summary>More options</summary>
+    <div class="card">
+      <form data-action="connect-address">
+        <b>Connect by address</b>
+        <p class="soft">If a phone isn't found by itself, type the address shown in the phone app.</p>
+        <div>
+          <input class="field" name="address" placeholder="192.168.1.20:37123" aria-label="Address" required>
+          <button>Connect</button>
+        </div>
+      </form>
+      <form data-action="pair-code">
+        <b>Pair with a six-digit code</b>
+        <p class="soft">On the phone, open Wireless debugging and tap "Pair device with pairing code".</p>
+        <div>
+          <input class="field" name="address" placeholder="192.168.1.20:41000" aria-label="Pairing address" required>
+          <input class="field code" name="code" placeholder="Code" aria-label="Pairing code" inputmode="numeric" required>
+          <button>Pair</button>
+        </div>
+      </form>
+    </div>
+  </details>
+  <details>
+    <summary>Activity</summary>
+    <div class="card" id="log"></div>
+  </details>
+</main>
+
+<dialog id="pair" aria-labelledby="pair-title">
+  <h2 id="pair-title">Pair with a QR code</h2>
+  <div class="before">
+    <ol class="steps">
+      <li>Open <strong>DevToggle</strong> on the phone and tap <strong>Scan QR from computer</strong>.</li>
+      <li>Tap <strong>Pair device with QR code</strong>.</li>
+      <li>Point the phone at this code. Both must be on the same Wi-Fi.</li>
+    </ol>
+    <svg id="qr" role="img" aria-label="Pairing QR code" shape-rendering="crispEdges"></svg>
+  </div>
+  <p id="pair-status" role="status"></p>
+  <button class="wide" data-close>Cancel</button>
+</dialog>
+
+<dialog id="setup" aria-labelledby="setup-title">
+  <h2 id="setup-title">Set up a phone</h2>
+  <div class="guide"></div>
+  <button class="wide quiet" data-close>Close</button>
+</dialog>
+
+<template id="guide">
+  <ol class="steps">
+    <li class="s-debug"><b>Turn on USB debugging by hand</b>
+      <span class="soft">Settings › About phone: tap "Build number" 7 times. Then Developer options › USB debugging.</span></li>
+    <li class="s-plug"><b>Plug the phone into this PC</b> <span class="soft s-plug-text"></span></li>
+    <li><b>Install DevToggle on it</b>
+      <span class="soft">This also gives the app permission to switch debugging.</span></li>
+  </ol>
+  <button class="primary wide s-go"></button>
+</template>
+
+<input type="file" id="file" accept=".apk" hidden>
+<p id="toast" role="status" popover="manual"></p>
+
+<script>
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+let state = null;
+let busy = {};        // serial -> label of the button that is working, e.g. "Installing…"
+let installFor = "";  // the phone the file picker was opened for
+
+for (const place of $$(".guide")) place.append($("#guide").content.cloneNode(true));
+
+// Talking to app.py
+
+const STOPPED = "DevToggle has stopped on this PC. Close this window and start it again.";
+
+async function ask(action, body = {}) {
+  try {
+    const reply = await fetch(action, { method: "POST", body: JSON.stringify(body) });
+    return await reply.json();
+  } catch {
+    return { ok: false, message: STOPPED };
+  }
+}
+
+async function run(action, body) {
+  const answer = await ask(action, body);
+  if (answer.message) toast(answer.message, !answer.ok);
+  return answer.ok;
+}
+
+async function runFor(serial, label, job) {
+  busy[serial] = label;
+  render();
+  try { return await job(); } finally { delete busy[serial]; render(); }
+}
+
+let stopped = false;   // app.py hasn't answered for a while
+let stopTimer = null;
+const events = new EventSource("events");
+events.onmessage = (event) => {
+  state = JSON.parse(event.data);
+  render();
+};
+events.onopen = () => {
+  clearTimeout(stopTimer);
+  stopTimer = null;
+  stopped = false;
+  render();
+};
+events.onerror = () => {
+  if (stopTimer) return;
+  stopTimer = setTimeout(() => { stopped = true; render(); }, 5000);
+};
+
+// Drawing
+
+function make(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(Boolean));
+  return node;
+}
+
+function icon(name) {
+  const holder = document.createElement("div");
+  holder.className = "dial";
+  holder.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  return holder;
+}
+
+function phoneCard(phone) {
+  const { serial, name, usb, wifi } = phone;
+  const doing = busy[serial];
+  // A button shows its own label while it works, and all of them wait until it's done.
+  const button = (text, className, onclick, working) =>
+    make("button", { textContent: doing && doing === working ? working : text, className, onclick, disabled: !!doing });
+
+  if (usb === "device" && !phone.known) {
+    return make("section", { className: "card phone" }, icon("phone"),
+      make("h1", { textContent: name }),
+      make("p", { className: "state", textContent: "Plugged in, not set up yet" }),
+      make("div", { className: "buttons" },
+        button("Set up this phone", "primary", () => setUp(serial), "Installing…")));
+  }
+  if (usb === "device" || wifi === "device") {
+    const link = usb === "device" ? (wifi === "device" ? "USB and Wi-Fi" : "USB") : "Wi-Fi";
+    return make("section", { className: "card phone on" }, icon("check"),
+      make("h1", { textContent: name }),
+      make("p", { className: "state", textContent: `Connected over ${link}` }),
+      make("p", { className: "soft", textContent: "Press Run in Android Studio, or drop an APK here." }),
+      make("div", { className: "buttons" },
+        button("Install an APK", "primary", () => { installFor = serial; $("#file").click(); }, "Installing…"),
+        button("Take screenshot", "", () => runFor(serial, "Taking…", () => run("screenshot", { serial })), "Taking…")),
+      button("Turn off debugging", "quiet",
+        () => runFor(serial, "Turning off…", () => run("turn-off", { serial })), "Turning off…"));
+  }
+  if (usb === "unauthorized") {
+    return make("section", { className: "card phone waiting" }, icon("phone"),
+      make("h1", { textContent: "Check your phone" }),
+      make("p", { className: "soft", textContent: 'Unlock it, tick "Always allow from this computer" and tap Allow.' }));
+  }
+  if (wifi === "found") {
+    return make("section", { className: "card phone waiting" }, icon("phone"),
+      make("h1", { textContent: name }),
+      make("p", { className: "state", textContent: "Connecting…" }),
+      make("div", { className: "buttons" },
+        button("Connect", "primary",
+          () => runFor(serial, "Connecting…", () => run("connect", { serial })), "Connecting…")));
+  }
+  return make("section", { className: "card phone waiting" }, icon("phone"),
+    make("h1", { textContent: name }),
+    make("p", { className: "state", textContent: "Not connected" }),
+    make("p", { className: "soft", textContent:
+      "Tap the power button in DevToggle on the phone. It connects here by itself." }),
+    button("Forget this phone", "quiet", () => run("forget", { serial })));
+}
+
+let drawn = "";
+function render() {
+  if (!state) return;
+  document.body.classList.toggle("stopped", stopped);
+  for (const part of $$("main > :not(#problem)")) part.inert = stopped;
+  const problem = stopped ? STOPPED : !state.adb
+    ? "adb wasn't found on this PC. Install Android Studio or the Android SDK Platform-Tools. This window continues by itself once it's there."
+    : state.error;
+  $("#problem").textContent = problem;
+  $("#problem").hidden = !problem;
+
+  // Redraw the cards only when they changed, so buttons keep their focus.
+  const key = JSON.stringify([state.phones, busy]);
+  if (key !== drawn) {
+    drawn = key;
+    $("#phones").replaceChildren(...state.phones.map(phoneCard));
+    $("#phones").classList.toggle("several", state.phones.length > 1);
+  }
+  const none = state.phones.length === 0;
+  $("#first").hidden = !none;
+  $("#setup-row").hidden = none;
+
+  const wired = state.phones.filter((phone) => phone.usb);
+  const ready = wired.find((phone) => phone.usb === "device");
+  for (const guide of $$(".guide")) {
+    $(".s-debug", guide).classList.toggle("done", wired.length > 0);
+    $(".s-plug", guide).classList.toggle("done", !!ready);
+    $(".s-plug-text", guide).textContent = ready ? `${ready.name} is plugged in.`
+      : wired.length ? 'Now tick "Always allow from this computer" on the phone and tap Allow.'
+      : "Waiting for a phone…";
+    const go = $(".s-go", guide);
+    go.disabled = !ready || !!busy[ready.serial];
+    go.textContent = (ready && busy[ready.serial]) || "Install DevToggle";
+  }
+
+  if (state.pairing && $("#pair").open) {
+    const { phase, text } = state.pairing;
+    $("#pair-status").textContent = text;
+    $("#pair-status").className = phase;
+    $("#pair").classList.toggle("finished", phase === "done" || phase === "error");
+    $("[data-close]", $("#pair")).textContent = phase === "done" ? "Done" : phase === "error" ? "Close" : "Cancel";
+  }
+
+  $("#log").replaceChildren(...(state.log.length
+    ? state.log.toReversed().map((entry) => make("div", {}, make("time", { textContent: entry.time }), entry.text))
+    : [make("span", { className: "soft", textContent: "Nothing yet." })]));
+}
+
+let toastTimer;
+function toast(text, bad = false) {
+  const box = $("#toast");
+  box.textContent = text;
+  box.classList.toggle("bad", bad);
+  box.hidePopover();   // Reopening puts it above any open dialog.
+  box.showPopover();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.hidePopover(), bad ? 9000 : 4500);
+}
+
+// Setting up and pairing
+
+async function setUp(serial) {
+  if (await runFor(serial, "Installing…", () => run("setup"))) $("#setup").close();
+}
+for (const go of $$(".s-go")) {
+  go.onclick = () => setUp(state.phones.find((phone) => phone.usb === "device").serial);
+}
+
+async function startPairing() {
+  $("#pair").classList.remove("finished");
+  $("#pair-status").textContent = "";
+  $("#pair").showModal();
+  const answer = await ask("pair-start");
+  if (!answer.ok) {
+    $("#pair").close();
+    toast(answer.message, true);
+    return;
+  }
+  const size = answer.qr.length, quiet = 4;
+  let path = "";
+  answer.qr.forEach((row, y) => [...row].forEach((dark, x) => {
+    if (dark === "1") path += `M${x} ${y}h1v1h-1z`;
+  }));
+  $("#qr").setAttribute("viewBox", `${-quiet} ${-quiet} ${size + 2 * quiet} ${size + 2 * quiet}`);
+  $("#qr").innerHTML = `<path d="${path}" fill="#000"/>`;
+}
+$("#pair").onclose = () => ask("pair-stop");
+
+for (const opener of $$("[data-open]")) {
+  opener.onclick = () => opener.dataset.open === "pair" ? startPairing() : $("#setup").showModal();
+}
+for (const closer of $$("[data-close]")) closer.onclick = () => closer.closest("dialog").close();
+
+// More options
+
+for (const form of $$("form")) {
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const button = $("button", form);
+    button.disabled = true;
+    if (await run(form.dataset.action, Object.fromEntries(new FormData(form)))) form.reset();
+    button.disabled = false;
+  };
+}
+
+// Installing an APK, picked or dropped
+
+function install(serial, file) {
+  return runFor(serial, "Installing…", async () => {
+    try {
+      const reply = await fetch("install", {
+        method: "POST", body: file,
+        headers: { "X-Serial": serial, "X-Name": encodeURIComponent(file.name) },
+      });
+      const answer = await reply.json();
+      toast(answer.message, !answer.ok);
+    } catch {
+      toast("The file couldn't be sent. Try again.", true);
+    }
+  });
+}
+$("#file").onchange = (event) => {
+  const [file] = event.target.files;
+  if (file) install(installFor, file);
+  event.target.value = "";
+};
+const connected = () => state?.phones.filter((p) => p.known && (p.usb === "device" || p.wifi === "device")) ?? [];
+addEventListener("dragover", (event) => {
+  event.preventDefault();
+  document.body.classList.toggle("dropping", connected().length > 0);
+});
+addEventListener("dragleave", (event) => {
+  if (!event.relatedTarget) document.body.classList.remove("dropping");
+});
+addEventListener("drop", (event) => {
+  event.preventDefault();
+  document.body.classList.remove("dropping");
+  const [file] = event.dataTransfer.files;
+  if (!file) return;
+  const phones = connected();
+  const card = event.target.closest?.(".phone");
+  const index = card ? [...$("#phones").children].indexOf(card) : -1;
+  const target = phones.length === 1 ? phones[0] : phones.find((p) => p === state.phones[index]);
+  if (target) install(target.serial, file);
+  else toast(phones.length ? "Drop it on the phone you want." : "Connect a phone first.", true);
+});
+
+// Edge ignores the requested size when it is already running.
+if (matchMedia("(display-mode: standalone)").matches || !window.locationbar.visible) resizeTo(500, 860);
+</script>
+</body>
+</html>

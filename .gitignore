@@ -1,0 +1,5 @@
+# Personal: phone serial numbers and pictures of the phone's screen
+phones.json
+screenshots/
+
+__pycache__/

@@ -1,0 +1,128 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <ImageButton
+            android:id="@+id/power"
+            android:layout_width="152dp"
+            android:layout_height="152dp"
+            android:layout_marginTop="28dp"
+            android:background="@drawable/power_background"
+            android:contentDescription="@string/turn_on"
+            android:padding="44dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_power"
+            android:tint="@color/power_icon" />
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="12dp"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/text"
+            android:textSize="22sp" />
+
+        <LinearLayout
+            android:id="@+id/setup_card"
+            style="@style/Card">
+
+            <TextView
+                style="@style/Body"
+                android:text="@string/setup_text" />
+
+            <TextView
+                style="@style/Body"
+                android:layout_marginTop="12dp"
+                android:fontFamily="monospace"
+                android:text="@string/setup_command"
+                android:textColor="@color/text"
+                android:textIsSelectable="true" />
+
+            <Button
+                android:id="@+id/copy_command"
+                style="@style/MainButton"
+                android:text="@string/copy_command" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Card"
+            android:paddingVertical="8dp">
+
+            <Switch
+                android:id="@+id/dev_switch"
+                style="@style/Row"
+                android:text="@string/dev_options" />
+
+            <Switch
+                android:id="@+id/usb_switch"
+                style="@style/Row"
+                android:text="@string/usb_debugging" />
+
+            <Switch
+                android:id="@+id/wifi_switch"
+                style="@style/Row"
+                android:text="@string/wireless_debugging" />
+
+            <CheckBox
+                android:id="@+id/include_wifi"
+                style="@style/Row"
+                android:text="@string/include_wifi"
+                android:textColor="@color/text_soft"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/wireless_card"
+            style="@style/Card">
+
+            <TextView
+                style="@style/Body"
+                android:text="@string/wireless_title"
+                android:textColor="@color/text"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/address"
+                style="@style/Body"
+                android:layout_marginTop="8dp"
+                android:fontFamily="monospace"
+                android:text="@string/address_waiting"
+                android:textColor="@color/accent"
+                android:textIsSelectable="true"
+                android:textSize="16sp" />
+
+            <TextView
+                style="@style/Body"
+                android:layout_marginTop="8dp"
+                android:text="@string/wireless_text" />
+
+            <Button
+                android:id="@+id/pair"
+                style="@style/MainButton"
+                android:text="@string/pair" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/add_tile"
+            style="@android:style/Widget.Material.Button.Borderless.Colored"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:minHeight="52dp"
+            android:text="@string/add_tile"
+            android:textAllCaps="false"
+            android:textSize="16sp" />
+    </LinearLayout>
+</ScrollView>
